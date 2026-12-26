@@ -29,6 +29,8 @@ VISIBLE_HEADERS = {
 
 
 def credentials() -> tuple[str, str]:
+    if USE_GATEWAY:
+        return "rr-gateway-local", "rr-gateway-local"
     app_key = os.environ.get("RUNRUNIT_APP_KEY")
     user_token = os.environ.get("RUNRUNIT_USER_TOKEN")
     if not app_key or not user_token:
@@ -135,13 +137,41 @@ class NoRedirectHandler(HTTPRedirectHandler):
         raise RedirectBlockedError(code, _reported_origin(newurl))
 
 
+BUDGET_SOURCE = "cli"
+USE_GATEWAY = False
+
+
+def open_api(opener, request: Request, timeout: int) -> Any:
+    """Share a rolling limit only on Macs configured with the local monitor."""
+    if USE_GATEWAY and (request.full_url.startswith(BASE_URL + "/") or request.has_header("App-key")):
+        import rr_budget
+        return rr_budget.gateway(request, BUDGET_SOURCE, timeout, BASE_URL)
+    if sys.platform == "darwin" and request.full_url.startswith(BASE_URL + "/"):
+        import rr_budget
+        if BUDGET_SOURCE == "panel" or any((rr_budget.ROOT / name).exists() for name in ("api-budget.json", rr_budget.SERVER)):
+            try:
+                return rr_budget.guarded(opener.open, BUDGET_SOURCE)(request, timeout=timeout)
+            except rr_budget.CounterOffline:
+                print("Contador da VPS indisponível. Confira a conexão e eventuais alterações antes de repetir.", file=sys.stderr)
+                raise SystemExit(75) from None
+            except rr_budget.Limited:
+                try:
+                    wait = rr_budget.budget()["wait"]
+                except rr_budget.CounterOffline:
+                    wait = 60
+                print(f"Limite compartilhado do Runrun.it atingido. Aguarde {wait}s. "
+                      "Confira eventuais alterações antes de repetir.", file=sys.stderr)
+                raise SystemExit(75) from None
+    return opener.open(request, timeout=timeout)
+
+
 def urlopen(request: Request, timeout: int = 30) -> Any:
     """Redirect-safe replacement for the stdlib helper, kept as a module seam.
 
     A 3xx must never trigger a second request carrying App-Key/User-Token.
     """
     opener = build_opener(NoRedirectHandler())
-    return opener.open(request, timeout=timeout)
+    return open_api(opener, request, timeout)
 
 
 def call(method: str, path: str, data: Any = None, if_none_match: str | None = None, allow_not_found: bool = False) -> dict[str, Any]:

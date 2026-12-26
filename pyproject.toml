@@ -17,4 +17,4 @@ rr = "rr_entry:main"
 Homepage = "https://github.com/hendrixfreire/runrunit-cli"
 
 [tool.setuptools]
-py-modules = ["rr_entry", "rr_cli", "rr_upload", "runrunit_api", "rr_format"]
+py-modules = ["rr_entry", "rr_budget", "rr_cli", "rr_upload", "runrunit_api", "rr_format"]

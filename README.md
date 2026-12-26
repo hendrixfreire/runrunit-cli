@@ -200,6 +200,23 @@ Coleções usam, por padrão, no máximo 10 páginas e 1.000 itens. `truncated: 
 
 JSON é escrito em stdout; prévias e diagnósticos usam stderr. Escritas exigem a confirmação mesmo com `--json`. Os comandos técnicos `request`, `task` e `paginate` continuam disponíveis, mas não possuem a confirmação interativa da interface em português: use-os com atenção, principalmente em alterações.
 
+## Limite compartilhado no Mac (opcional)
+
+Serve para quem usa o `rr` junto com o painel T3 Vitrio. Sem os arquivos abaixo, nada muda: o `rr` chama a API direto, com as suas credenciais.
+
+Os arquivos ficam em `~/Library/Application Support/t3-vitrio`, fora deste repositório:
+
+- `api-budget.json`: criado pelo painel. O `rr` e o painel passam a somar as chamadas do último minuto na mesma conta. Ao atingir o limite, o `rr` para e informa quanto tempo esperar.
+- `rr-server.json`: usado quando a contagem fica em um servidor seu, acessado por SSH. Exemplo com nomes fictícios:
+
+```json
+{"host": "meu-servidor", "counter": "/caminho/contador", "gateway": "/caminho/gateway"}
+```
+
+A conexão usa dois arquivos no formato de configuração do SSH, na mesma pasta: `rr-ssh.conf` para o contador e `rr-gateway.conf` para o gateway. Quando `rr-gateway.conf` existe, é o servidor que guarda as credenciais e faz a chamada ao Runrun.it; nesse caso, `rr configurar` fica desativado no Mac.
+
+Se o servidor não responder ou o arquivo estiver incompleto, o `rr` para com uma mensagem de erro e não repete a chamada. Os programas do servidor não fazem parte deste repositório.
+
 ## Atualizar
 
 Execute novamente o mesmo comando de instalação do seu sistema para atualizar a instalação gerenciada pelo `uv`, mantendo as credenciais separadas. Veja o resultado informado pelo instalador e confira:
@@ -233,8 +250,9 @@ Arquivos principais:
 - `rr_cli.py`: comandos em português.
 - `rr_format.py`: saída humana (tabelas e painéis com Rich, texto alinhado sem ele).
 - `runrunit_api.py`: cliente HTTP e comandos técnicos.
+- `rr_budget.py`: limite de chamadas compartilhado, opcional e só no Mac.
 - `rr_upload.py`: envio multipart e conferência de anexos por SHA-256.
-- `test_rr_cli.py`, `test_rr_extended.py`, `test_rr_cli_regressions.py` e `test_rr_format.py`: testes com mocks, sem alterar tarefas reais.
+- `test_rr_cli.py`, `test_rr_extended.py`, `test_rr_cli_regressions.py`, `test_rr_format.py` e `test_gateway_mac.py`: testes com mocks, sem alterar tarefas reais.
 
 Execute na raiz do projeto:
 

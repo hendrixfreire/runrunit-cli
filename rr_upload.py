@@ -44,7 +44,9 @@ def download_hash(document_id):
     opener = build_opener(NoRedirect())
     for _ in range(6):
         try:
-            with opener.open(Request(https_url(url), headers=headers), timeout=60) as response:
+            with api.open_api(opener, Request(https_url(url), headers=headers), timeout=60) as response:
+                if getattr(response, 'gateway_sha', None):
+                    return response.gateway_sha
                 return digest(response)
         except HTTPError as exc:
             if exc.code not in (301, 302, 303, 307, 308) or not exc.headers.get('Location'):

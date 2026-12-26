@@ -99,7 +99,14 @@ def configure(argv):
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
-    load_config()
+    gateway = Path.home() / 'Library/Application Support/t3-vitrio/rr-gateway.conf'
+    if sys.platform == 'darwin' and (gateway.exists() or gateway.with_name('rr-gateway.enabled').exists()):
+        if argv and argv[0] == 'configurar':
+            raise SystemExit('Gateway ativo. Configure as credenciais na VPS.')
+        import runrunit_api
+        runrunit_api.USE_GATEWAY = True
+    else:
+        load_config()
     if argv and argv[0] == 'configurar': return configure(argv[1:])
     if argv == ['--version']:
         from importlib.metadata import version, PackageNotFoundError
